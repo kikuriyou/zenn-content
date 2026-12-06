@@ -23,25 +23,19 @@ published: false
 
 ## 選定の観点・要件の洗い出し
 
-### 選定にあたっての観点
+ツールを比較する前に、何を基準に選ぶかを整理しておきます。まず筆者が最初に考えていた観点を挙げ、それに加えてAIと壁打ちする中で出てきた観点を足しました。完全オートで動かす以上、「どこまで自由にさせて、どこで止めるか」をsandbox側で決められるかが中心になります。
 
-- **上記4つのコーディングエージェントで使えること**
-- **実行環境：ローカル or クラウド**
-  今回はローカル開発での使用なので、リソースの外出しやクラウド実行の従量課金を避けるため、ローカル実行を優先します。
-- **商用利用が可能か**
-  個人開発を前提としていますが、上手くいったら業務でも使いたいので、商用利用できると嬉しいです。
-- **軽量で設定が手軽、費用が安いこと**
-
-### AIとの壁打ちで出てきた観点
-
-- **認証情報の扱い・管理方法**
-  - サブスクの認証情報を使えるか：各プロバイダの規約を守ることを前提に、サブスクの認証情報を埋め込めるようにします（規約については[以前の記事](https://zenn.dev/kikuriyou/articles/2603210527_openclaw-tos-research)でも整理しています）。
-  - APIキーをプロキシで注入する仕組み：今回はスキップします。
-- **外向き通信の制御**
-  検索やライブラリの追加が想定されるため、一律禁止ではなく、subagentの種類によって許可・禁止を指定したいです。万が一のプロンプトインジェクションが怖いので、許可する場合もドメイン指定などの許可リスト方式で行います。
-- **CPUやメモリなどの使用リソースの上限設定**：設定できるようにしたいです。
-- **sandbox内でDockerを使えるか**：使いたいです。
-- **ログの取得しやすさ**：現時点では考慮しなくて良いことにします。
+| 区分 | 観点 | 今回の要件・方針 |
+|---|---|---|
+| 当初の観点 | 対応エージェント | agy、Claude Code、Codex、pi agentの4つで使えること |
+| 当初の観点 | 実行環境 | ローカル優先。リソースの外出しやクラウド実行の従量課金を避けたい |
+| 当初の観点 | 商用利用 | 個人開発が前提だが、上手くいったら業務でも使いたいので可能だと嬉しい |
+| 当初の観点 | 手軽さ・費用 | 軽量で設定が手軽、費用が安いこと |
+| AI壁打ち | 認証情報の扱い | 各プロバイダの規約を守ることを前提に、サブスクの認証情報を使えるようにする（規約は[以前の記事](https://zenn.dev/kikuriyou/articles/2603210527_openclaw-tos-research)で整理）。APIキーのプロキシ注入は今回スキップ |
+| AI壁打ち | 外向き通信の制御 | 検索やライブラリ追加があるので一律禁止にはせず、subagentの種類ごとに許可・禁止を指定したい。プロンプトインジェクション対策として、許可する場合もドメイン指定の許可リスト方式にする |
+| AI壁打ち | 使用リソースの上限 | CPUやメモリの上限を設定したい |
+| AI壁打ち | sandbox内でのDocker | 使いたい |
+| AI壁打ち | ログの取得しやすさ | 現時点では考慮しない |
 
 
 ## 2026年11月時点のsandboxツールの比較
@@ -52,38 +46,40 @@ published: false
 |---|---|---|---|
 | [sandbox-runtime（srt）](https://github.com/anthropic-experimental/sandbox-runtime) | ローカル | Anthropic製。OSのsandbox機能でプロセスをラップ。Claude Codeのsandboxの土台 | ほぼゼロ |
 | [nono](https://github.com/always-further/nono) | ローカル | OSのsandbox機能を利用。プロキシによる認証情報注入、スナップショットからのロールバックなど | ほぼゼロ |
-| [Docker Sandboxes（sbx）](https://docs.docker.com/ai/sandboxes/) | ローカル / クラウド | コーディングエージェント専用のmicroVM。sandboxごとに専用のDocker Engine | 公式の数値記載なし |
+| [Docker Sandboxes（sbx）](https://docs.docker.com/ai/sandboxes/) | ローカル / クラウド | コーディングエージェント専用のmicroVM。sandboxごとに専用のDocker Engine | 公式の数値記載なし（参考：数秒程度[^sbx-boot]） |
 | [microsandbox](https://github.com/superradcompany/microsandbox) | ローカル | 汎用のmicroVM。SDKからコードで起動・制御できる | 100ms未満（公称） |
 | [E2B](https://e2b.dev/) | クラウド | Firecrackerベースのクラウドsandbox | ー |
 | [Daytona](https://www.daytona.io/) | クラウド | 従量課金のみで月額料金なし | 90ms未満（公称） |
 
-クラウド型は、大量に並列実行したい場合や、手元のマシンから切り離して長時間動かしたい場合に向いています。今回はローカル実行を優先するので、以降はローカルのsandboxツールに絞って詳しく比較します。
+一覧にすると、候補は「OSレベルの軽量sandbox（srt、nono）」「ローカルで動くmicroVM（sbx、microsandbox）」「クラウドのsandbox（E2B、Daytonaなど）」の3つに分かれます。
+
+クラウド型は、大量に並列実行したい場合や、手元のマシンから切り離して長時間動かしたい場合に向いています。ただ、前述の観点のとおり今回はローカル開発での利用で、リソースの外出しや従量課金を避けたいので、候補から外します。
+
+残るローカルの4ツールは、どれも無料で商用利用でき、手元ですぐ試せるため、「実行環境」「商用利用」「費用」の観点では差がつきません。差が出るのは、AIとの壁打ちで出てきた観点（認証情報、外向き通信、リソース上限、Docker）の方です。そこで次の章では、ローカルの4ツールに絞って、これらの観点で詳しく比較します。
 
 
 ## ローカルsandboxツールの比較
 
-ローカルのsandboxツールを、以下の観点で整理します。
+ローカルのsandboxツールを詳しく比較するために、以下の観点で整理します。
+
+- **隔離方法（OSレベルの軽量sandbox or microVM）**：エージェントをどの層で閉じ込めるかです。後述するように、他の観点の多くはこれで決まります。
+- **起動時間**：subagentを呼ぶたびにsandboxを立ち上げるので、ハーネス全体の待ち時間に直結します。
+- **認証情報の渡し方**：サブスクやAPIキーをsandbox内のエージェントにどう渡すか、漏れにくい形で渡せるかです。
+- **外向き通信の制御**：subagentごとに許可リストで通信先を絞れるかです。
+- **使用リソースの上限設定**：並列で動かしたときに、1つのsubagentがホストのCPUやメモリを使い切らないようにできるかです。
+
+あわせて、今回の4エージェントへの対応状況と、要件にあるsandbox内でのDockerの可否、成熟度も載せます。
 
 | | srt | nono | Docker Sandboxes（sbx） | microsandbox |
 |---|---|---|---|---|
 | 隔離方法 | OSレベル（macOS: Seatbelt / Linux: bubblewrap） | OSレベル（macOS: Seatbelt / Linux: Landlock） | microVM | microVM（libkrun） |
-| 起動時間 | ほぼゼロ | ほぼゼロ | 公式の数値記載なし（初回はmicroVMの初期化で時間がかかる） | 100ms未満（M1でのゲスト起動、公称） |
-| 認証情報の渡し方 | 読めなくする（deny）か、ダミー値にして通信時に本物へ差し替える（mask） | sandbox外のプロキシが本物のキーを注入 | ホスト側のプロキシが認証ヘッダを注入。サブスクはsandbox内でログイン | 宛先ホストと紐づけて登録し、VM内には入れない |
-| 外向き通信の制御 | ドメインの許可リスト＋拒否リスト（拒否が優先） | プロキシ経由のドメインフィルタ | 既定で全拒否＋許可・拒否ルール | ホスト・ポートの許可リスト |
-| 使用リソースの上限設定 | 記載なし | 記載なし | `--cpus` / `--memory` | CPU数・メモリをSDKやYAMLで指定 |
+| 起動時間 | ほぼゼロ | ほぼゼロ | 公式の数値記載なし（参考：数秒程度[^sbx-boot]） | 100ms未満（M1でのゲスト起動、公称） |
+| 認証情報の渡し方 | 読めなくする（deny）か、ダミー値にして通信時に本物へ差し替える（mask）。maskはTLS終端（experimental）が必要で、ファイルのmaskはLinuxのみ | sandbox外のプロキシが本物のキーを注入 | ホスト側のプロキシが認証ヘッダを注入。サブスクはsandbox内でログイン | 宛先ホストと紐づけて登録し、VM内には入れない |
+| 外向き通信の制御 | ドメインの許可リスト＋拒否リスト（拒否が優先） | プロキシ経由のドメインフィルタ | 既定で全拒否＋許可・拒否ルール | ホスト・ポートの許可リスト。既定で全拒否かは明記なく要検証 |
+| 使用リソースの上限設定 | 記載なし | 記載なし | `--cpus` / `--memory`。`--cpus` の既定値0はホストのCPUを全部使うので、並列時は明示する | CPU数・メモリをSDKやYAMLで指定 |
+| 4エージェントへの対応 | 任意のプロセスをラップ（エージェント別の設定はなし） | Claude Code、Codex、piはプロファイルあり。agyは自作 | Claude Code、Codexは組み込み（既定で `--dangerously-skip-permissions`）。agy、piはKitを自作。ホストの `~/.claude` などは引き継がれない | 汎用のため、各エージェント用のイメージを自作 |
 | sandbox内でのDocker | 不可 | 記載なし | 可（sandboxごとに専用のDocker Engine） | 可（公式ガイドあり） |
 | 成熟度 | research preview | 開発が活発 | 製品版（ローカルは商用でも無料） | beta |
-
-補足として、ツールごとの注意点を挙げます。
-
-- **srt**：mask方式を使うにはTLS終端（experimental）が必要で、ファイルのmaskはLinuxのみ対応です。
-- **nono**：built-inのプロファイルにClaude Code、Codex、piなどがあります。
-- **sbx**：Claude Code、Codexなどは組み込みで、既定で `--dangerously-skip-permissions` 付きで起動します。agyやpiは組み込みにないため、Kitで自作する必要があります。また、`--cpus` の既定値は0（ホストのCPUを全部使う）なので、並列で動かすなら明示的に指定します。ホストの `~/.claude` などのユーザー設定は引き継がれません。
-- **microsandbox**：外向き通信が既定で全拒否になるかはドキュメントに明記がなく、導入時に検証が必要です。
-
-:::message
-「記載なし」は、2026年11月時点の公式ドキュメント・READMEで確認できなかったことを意味します。
-:::
 
 ### 隔離方法による違い
 
@@ -140,3 +136,5 @@ microVM方式の2つは、どちらも今回の要件をおおむね満たしま
 - [superradcompany/microsandbox — GitHub](https://github.com/superradcompany/microsandbox)
 - [E2B Pricing](https://e2b.dev/pricing)
 - [Daytona Pricing](https://www.daytona.io/pricing)
+
+[^sbx-boot]: 公式ドキュメントには起動時間の数値がないため、第三者による報告を参考として載せます。Codex CLIと組み合わせた解説記事では、microVMの起動によるオーバーヘッドは2〜5秒程度とされています（[Daniel Vaughan](https://codex.danielvaughan.com/2026/04/13/docker-sandboxes-codex-cli-microvm-isolation/)）。Docker CaptainのAjeet Raina氏がRaspberry Pi 5で計測した例では、初回の `sbx create` はイメージのダウンロード込みで2分15秒、2回目以降は約8秒でした（[Running Docker Sandboxes on Raspberry Pi 5](https://www.ajeetraina.com/running-docker-sandboxes-on-raspberry-pi-5/)）。なお、バージョンによって起動が遅くなる不具合も報告されています（[docker/sbx-releases#961](https://github.com/docker/sbx-releases/issues/961)）。
