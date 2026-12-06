@@ -137,4 +137,4 @@ microVM方式の2つは、どちらも今回の要件をおおむね満たしま
 - [E2B Pricing](https://e2b.dev/pricing)
 - [Daytona Pricing](https://www.daytona.io/pricing)
 
-[^sbx-boot]: 公式ドキュメントには起動時間の数値がないため、第三者による報告を参考として載せます。Codex CLIと組み合わせた解説記事では、microVMの起動によるオーバーヘッドは2〜5秒程度とされています（[Daniel Vaughan](https://codex.danielvaughan.com/2026/04/13/docker-sandboxes-codex-cli-microvm-isolation/)）。Docker CaptainのAjeet Raina氏がRaspberry Pi 5で計測した例では、初回の `sbx create` はイメージのダウンロード込みで2分15秒、2回目以降は約8秒でした（[Running Docker Sandboxes on Raspberry Pi 5](https://www.ajeetraina.com/running-docker-sandboxes-on-raspberry-pi-5/)）。なお、バージョンによって起動が遅くなる不具合も報告されています（[docker/sbx-releases#961](https://github.com/docker/sbx-releases/issues/961)）。
+[^sbx-boot]: 公式ドキュメントには起動時間の数値がないため、第三者による報告を参考として載せます。Codex CLIと組み合わせた解説記事では、microVMの起動によるオーバーヘッドは2〜5秒程度とされています（[Daniel Vaughan](https://codex.danielvaughan.com/2026/04/13/docker-sandboxes-codex-cli-microvm-isolation/)）。なお、バージョンによって起動が遅くなる不具合も報告されています（[docker/sbx-releases#961](https://github.com/docker/sbx-releases/issues/961)）。
