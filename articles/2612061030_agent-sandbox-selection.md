@@ -2,11 +2,12 @@
 title: "コーディングエージェント用sandboxツールの選定"
 emoji: "🍀"
 type: "tech" # tech: 技術記事 / idea: アイデア
-topics: ["sandbox", "claudecode", "codex", "antigravity", "microvm"]
+topics: ["sandbox", "microvm", "antigravity", "claudecode", "codex"]
 published: false
 ---
 
 ## はじめに
+この記事は [JP_Google Developer Experts Advent Calendar 2026](https://adventar.org/calendars/13174) の5日目の記事です。（滑り込みアウト）
 
 最近はモデルの性能が上がり、ハーネスなしや最低限のハーネスでもコーディングエージェントがかなり良い仕事をしてくれるようになりました。一方でプロジェクトや組織に固有の評価方法・開発方針・プロセスを考慮してハーネスを作ると、そのプロジェクトでの性能はさらに向上します。ハーネスに組み込みたい機能の1つが検証プロセスです。仕様・設計・計画や実装について、同じプロバイダのモデルは似た結果を好む傾向があることは広く知られています。そのため、複数プロバイダのモデルにレビューさせることは品質向上の効果が大きいことが期待されます。
 
